@@ -930,7 +930,7 @@ async function handleCarForm(e) {
         return;
     }
     
-    alert('Mobil berhasil disimpan!');
+    alert('Form mobil berhasil disimpan!');
     document.getElementById('carFormModal').style.display = 'none';
     document.getElementById('carForm').reset();
     loadAdminCars();
@@ -970,7 +970,7 @@ async function handleDriverForm(e) {
         return;
     }
     
-    alert('Supir berhasil disimpan!');
+    alert('From supir berhasil disimpan!');
     document.getElementById('driverFormModal').style.display = 'none';
     document.getElementById('driverForm').reset();
     loadAdminDrivers();

@@ -1,1 +1,19 @@
 # Tugas-Akhir-Website-Rental-Mobil
+
+# Dosen Pengampu:   
+# Lipur Sugiyanta, S.T., M.Kom., Ph.D.  
+# Vina Ardelia Effendy, S.T., M.T.I. 
+
+# Kelompok 1:
+# 1. MUHAMMAD AKHTAR HAVIANSHA_1519624016  
+# 2. DHANI RAHMAT MAULANA_1519624019      
+# 3. MUHAMMAD NAUFAL RAZAN_1519624020  
+# 4. ARSENIO IRVAN RAMADHAN_1519624021    
+# 5. JEREMY PARTAHI OLOAN SIANIPAR_1519624027  
+# 6. RADITYA DANDI MAULANA_1519624031 
+
+
+
+
+
+
