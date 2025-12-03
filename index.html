@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RentCar - Sewa Mobil & Supir</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">🚗 RentCar</div>
+            <div class="nav-menu">
+                <a href="#home" class="nav-link active">Beranda</a>
+                <a href="#cars" class="nav-link">Mobil</a>
+                <a href="#drivers" class="nav-link">Supir</a>
+                <a href="#orders" class="nav-link" id="ordersLink" style="display:none;">Pesanan Saya</a>
+                <button class="btn-login" id="loginBtn">Login</button>
+                <button class="btn-logout" id="logoutBtn" style="display:none;">Logout</button>
+                <span id="userDisplay" style="display:none; margin-left: 10px; color: white;"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="container">
+            <h1>Sewa Mobil & Supir Profesional</h1>
+            <p>Solusi transportasi terpercaya untuk perjalanan Anda</p>
+        </div>
+    </section>
+
+    <!-- Cars Section -->
+    <section id="cars" class="section">
+        <div class="container">
+            <h2>Daftar Mobil Tersedia</h2>
+            <div id="carsList" class="cards-grid"></div>
+        </div>
+    </section>
+
+    <!-- Drivers Section -->
+    <section id="drivers" class="section">
+        <div class="container">
+            <h2>Supir Profesional Kami</h2>
+            <div id="driversList" class="cards-grid"></div>
+        </div>
+    </section>
+
+    <!-- Orders Section -->
+    <section id="orders" class="section" style="display:none;">
+        <div class="container">
+            <h2>Pesanan Saya</h2>
+            <div id="ordersList" class="orders-list"></div>
+        </div>
+    </section>
+
+    <!-- Admin Panel -->
+    <section id="admin" class="section" style="display:none;">
+        <div class="container">
+            <h2>Admin Panel</h2>
+            <div class="admin-tabs">
+                <button class="tab-btn active" data-tab="cars-manage">Kelola Mobil</button>
+                <button class="tab-btn" data-tab="drivers-manage">Kelola Supir</button>
+                <button class="tab-btn" data-tab="orders-manage">Kelola Pesanan</button>
+            </div>
+            
+            <div id="cars-manage" class="tab-content active">
+                <button class="btn-primary" id="addCarBtn">Tambah Mobil</button>
+                <div id="adminCarsList" class="admin-list"></div>
+            </div>
+            
+            <div id="drivers-manage" class="tab-content">
+                <button class="btn-primary" id="addDriverBtn">Tambah Supir</button>
+                <div id="adminDriversList" class="admin-list"></div>
+            </div>
+            
+            <div id="orders-manage" class="tab-content">
+                <div id="adminOrdersList" class="admin-list"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Login</h2>
+            <div class="tab-buttons">
+                <button class="tab-button active" data-type="user">User</button>
+                <button class="tab-button" data-type="admin">Admin</button>
+            </div>
+            <form id="loginForm">
+                <input type="email" id="loginEmail" placeholder="Email" required>
+                <input type="password" id="loginPassword" placeholder="Password" required>
+                <button type="submit" class="btn-primary">Login</button>
+            </form>
+            <p>Belum punya akun? <a href="#" id="showRegister">Daftar di sini</a></p>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Daftar</h2>
+            <form id="registerForm">
+                <input type="text" id="registerName" placeholder="Nama Lengkap" required>
+                <input type="email" id="registerEmail" placeholder="Email" required>
+                <input type="tel" id="registerPhone" placeholder="Nomor Telepon" required>
+                <input type="password" id="registerPassword" placeholder="Password" required>
+                <button type="submit" class="btn-primary">Daftar</button>
+            </form>
+            <p>Sudah punya akun? <a href="#" id="showLogin">Login di sini</a></p>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Booking Mobil</h2>
+            <form id="bookingForm">
+                <input type="hidden" id="bookingCarId">
+                <div id="bookingCarInfo"></div>
+                <label>
+                    <input type="checkbox" id="withDriver">
+                    Dengan Supir
+                </label>
+                <div id="driverSelection" style="display:none;">
+                    <select id="selectedDriver">
+                        <option value="">Pilih Supir</option>
+                    </select>
+                </div>
+                <input type="date" id="bookingStartDate" required>
+                <input type="date" id="bookingEndDate" required>
+                <textarea id="bookingNotes" placeholder="Catatan tambahan"></textarea>
+                <div id="bookingTotal"></div>
+                <button type="submit" class="btn-primary">Booking Sekarang</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Pembayaran</h2>
+            <div id="paymentInfo"></div>
+            <form id="paymentForm">
+                <input type="hidden" id="paymentOrderId">
+                <select id="paymentMethod" required>
+                    <option value="">Pilih Metode Pembayaran</option>
+                    <option value="transfer">Transfer Bank</option>
+                    <option value="credit_card">Kartu Kredit</option>
+                    <option value="ewallet">E-Wallet</option>
+                </select>
+                <button type="submit" class="btn-primary">Bayar Sekarang</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rating Modal -->
+    <div id="ratingModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Beri Rating Supir</h2>
+            <form id="ratingForm">
+                <input type="hidden" id="ratingDriverId">
+                <input type="hidden" id="ratingOrderId">
+                <div class="star-rating">
+                    <span class="star" data-rating="1">☆</span>
+                    <span class="star" data-rating="2">☆</span>
+                    <span class="star" data-rating="3">☆</span>
+                    <span class="star" data-rating="4">☆</span>
+                    <span class="star" data-rating="5">☆</span>
+                </div>
+                <input type="hidden" id="ratingValue" value="0">
+                <textarea id="ratingComment" placeholder="Komentar (opsional)"></textarea>
+                <button type="submit" class="btn-primary">Kirim Rating</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Car Form Modal (Admin) -->
+    <div id="carFormModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="carFormTitle">Tambah Mobil</h2>
+            <form id="carForm">
+                <input type="hidden" id="carId">
+                <input type="text" id="carName" placeholder="Nama Mobil" required>
+                <input type="text" id="carBrand" placeholder="Merek" required>
+                <input type="number" id="carYear" placeholder="Tahun" required>
+                <input type="text" id="carPlate" placeholder="Nomor Plat" required>
+                <input type="number" id="carPrice" placeholder="Harga per Hari" required>
+                <input type="text" id="carImage" placeholder="URL Gambar" required>
+                <textarea id="carDescription" placeholder="Deskripsi"></textarea>
+                <label>
+                    <input type="checkbox" id="carAvailable" checked>
+                    Tersedia
+                </label>
+                <button type="submit" class="btn-primary">Simpan</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Driver Form Modal (Admin) -->
+    <div id="driverFormModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="driverFormTitle">Tambah Supir</h2>
+            <form id="driverForm">
+                <input type="hidden" id="driverId">
+                <input type="text" id="driverName" placeholder="Nama Supir" required>
+                <input type="tel" id="driverPhone" placeholder="Nomor Telepon" required>
+                <input type="number" id="driverExperience" placeholder="Pengalaman (tahun)" required>
+                <input type="number" id="driverPrice" placeholder="Harga per Hari" required>
+                <input type="text" id="driverPhoto" placeholder="URL Foto" required>
+                <textarea id="driverDescription" placeholder="Deskripsi"></textarea>
+                <label>
+                    <input type="checkbox" id="driverAvailable" checked>
+                    Tersedia
+                </label>
+                <button type="submit" class="btn-primary">Simpan</button>
+            </form>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="script.js"></script>
+</body>
+</html>
