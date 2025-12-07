@@ -141,8 +141,37 @@ function setupEventListeners() {
         calculateBookingTotal();
     });
     
-    document.getElementById('bookingStartDate').addEventListener('change', calculateBookingTotal);
-    document.getElementById('bookingEndDate').addEventListener('change', calculateBookingTotal);
+    // Date validation
+    document.getElementById('bookingStartDate').addEventListener('change', (e) => {
+        const startDate = e.target.value;
+        const endDateInput = document.getElementById('bookingEndDate');
+        
+        // Set minimum end date to start date
+        endDateInput.min = startDate;
+        
+        // If end date is before start date, reset it
+        if (endDateInput.value && endDateInput.value < startDate) {
+            endDateInput.value = '';
+            alert('Tanggal selesai tidak boleh lebih awal dari tanggal mulai. Silakan pilih ulang tanggal selesai.');
+        }
+        
+        calculateBookingTotal();
+    });
+    
+    document.getElementById('bookingEndDate').addEventListener('change', (e) => {
+        const startDate = document.getElementById('bookingStartDate').value;
+        const endDate = e.target.value;
+        
+        // Validate end date
+        if (startDate && endDate < startDate) {
+            e.target.value = '';
+            alert('Tanggal selesai tidak boleh lebih awal dari tanggal mulai!');
+            return;
+        }
+        
+        calculateBookingTotal();
+    });
+    
     document.getElementById('selectedDriver').addEventListener('change', calculateBookingTotal);
     
     // Login type tabs
@@ -365,8 +394,18 @@ async function openBooking(carId) {
     
     // Set min date to today
     const today = new Date().toISOString().split('T')[0];
-    document.getElementById('bookingStartDate').min = today;
-    document.getElementById('bookingEndDate').min = today;
+    const startDateInput = document.getElementById('bookingStartDate');
+    const endDateInput = document.getElementById('bookingEndDate');
+    
+    startDateInput.min = today;
+    endDateInput.min = today;
+    startDateInput.value = '';
+    endDateInput.value = '';
+    
+    // Reset form
+    document.getElementById('withDriver').checked = false;
+    document.getElementById('driverSelection').style.display = 'none';
+    document.getElementById('bookingTotal').innerHTML = '';
     
     document.getElementById('bookingModal').style.display = 'block';
 }
@@ -379,8 +418,15 @@ async function calculateBookingTotal() {
     const withDriver = document.getElementById('withDriver').checked;
     const driverId = document.getElementById('selectedDriver').value;
     
-    if (!startDate || !endDate || startDate > endDate) {
+    if (!startDate || !endDate) {
         document.getElementById('bookingTotal').innerHTML = '';
+        return;
+    }
+    
+    // Validate: end date must be >= start date
+    if (endDate < startDate) {
+        document.getElementById('bookingTotal').innerHTML = 
+            '<p style="color:red;"><strong>Tanggal selesai tidak boleh lebih awal dari tanggal mulai!</strong></p>';
         return;
     }
     
@@ -393,16 +439,21 @@ async function calculateBookingTotal() {
         .single();
     
     let total = car.price_per_day * days;
+    let breakdown = `<p><strong>Mobil:</strong> Rp ${car.price_per_day.toLocaleString()} x ${days} hari = Rp ${(car.price_per_day * days).toLocaleString()}</p>`;
     
     if (withDriver && driverId) {
         const driverSelect = document.getElementById('selectedDriver');
         const driverPrice = parseInt(driverSelect.options[driverSelect.selectedIndex].dataset.price);
+        breakdown += `<p><strong>Supir:</strong> Rp ${driverPrice.toLocaleString()} x ${days} hari = Rp ${(driverPrice * days).toLocaleString()}</p>`;
         total += driverPrice * days;
     }
     
     document.getElementById('bookingTotal').innerHTML = `
-        <p><strong>Durasi: ${days} hari</strong></p>
-        <p><strong>Total: Rp ${total.toLocaleString()}</strong></p>
+        <div style="border-top: 1px solid #ddd; margin-top: 15px; padding-top: 15px;">
+            <p><strong>Durasi:</strong> ${days} hari</p>
+            ${breakdown}
+            <p style="font-size: 1.2rem; color: #3498db;"><strong>Total: Rp ${total.toLocaleString()}</strong></p>
+        </div>
     `;
 }
 
@@ -417,12 +468,36 @@ async function handleBooking(e) {
     const driverId = withDriver ? document.getElementById('selectedDriver').value : null;
     const notes = document.getElementById('bookingNotes').value;
     
+    // Validate dates exist
+    if (!startDate || !endDate) {
+        alert('Silakan pilih tanggal mulai dan selesai!');
+        return;
+    }
+    
+    // Validate dates
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (start < today) {
+        alert('Tanggal mulai tidak boleh kurang dari hari ini!');
+        return;
+    }
+    
+    if (end < start) {
+        alert('Tanggal selesai tidak boleh lebih awal dari tanggal mulai!');
+        return;
+    }
+    
     if (withDriver && !driverId) {
         alert('Silakan pilih supir');
         return;
     }
     
-    const days = Math.ceil((new Date(endDate) - new Date(startDate)) / (1000 * 60 * 60 * 24)) + 1;
+    const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+    
+    console.log('📅 Booking dates:', { startDate, endDate, days });
     
     const { data: car } = await supabase
         .from('cars')
@@ -456,9 +531,12 @@ async function handleBooking(e) {
         .select();
     
     if (error) {
+        console.error('❌ Booking error:', error);
         alert('Gagal membuat booking: ' + error.message);
         return;
     }
+    
+    console.log('✅ Booking created:', data[0]);
     
     alert('Booking berhasil! Silakan lakukan pembayaran.');
     document.getElementById('bookingModal').style.display = 'none';
@@ -506,12 +584,21 @@ function createOrderCard(order) {
     
     const startDate = new Date(order.start_date).toLocaleDateString('id-ID');
     const endDate = new Date(order.end_date).toLocaleDateString('id-ID');
+    const today = new Date();
+    const orderEndDate = new Date(order.end_date);
+    
+    // Check if order is completed or past end date
+    const isCompleted = order.status === 'completed' || orderEndDate < today;
+    const hasDriver = order.driver_id !== null;
+    const canRate = isCompleted && hasDriver && !order.driver_rated;
     
     let actions = '';
     if (order.status === 'pending') {
         actions = `<button class="btn-primary" onclick="openPayment('${order.id}')">Bayar</button>`;
-    } else if (order.status === 'completed' && order.driver_id && !order.driver_rated) {
-        actions = `<button class="btn-primary" onclick="openRating('${order.id}', '${order.driver_id}')">Beri Rating</button>`;
+    } else if (canRate) {
+        actions = `<button class="btn-primary" onclick="openRating('${order.id}', '${order.driver_id}')">Beri Rating Supir</button>`;
+    } else if (order.driver_rated) {
+        actions = `<span style="color: #27ae60;">✓ Rating sudah diberikan</span>`;
     }
     
     card.innerHTML = `
@@ -524,7 +611,7 @@ function createOrderCard(order) {
         </div>
         <div class="order-body">
             <p><strong>Mobil:</strong> ${order.cars.name} (${order.cars.brand})</p>
-            ${order.drivers ? `<p><strong>Supir:</strong> ${order.drivers.name}</p>` : ''}
+            ${order.drivers ? `<p><strong>Supir:</strong> ${order.drivers.name}</p>` : '<p><em>Tanpa supir</em></p>'}
             <p><strong>Periode:</strong> ${startDate} - ${endDate}</p>
             <p><strong>Total:</strong> Rp ${order.total_price.toLocaleString()}</p>
             ${order.notes ? `<p><strong>Catatan:</strong> ${order.notes}</p>` : ''}
@@ -684,25 +771,58 @@ async function handleLogin(e) {
     const password = document.getElementById('loginPassword').value;
     const loginType = document.querySelector('.tab-button.active').dataset.type;
     
+    console.log('🔐 Attempting login...', { email, loginType });
+    
     const { data, error } = await supabase.auth.signInWithPassword({
         email: email,
         password: password
     });
     
     if (error) {
-        alert('Login gagal: ' + error.message);
+        console.error('❌ Login error:', error);
+        
+        // Better error messages
+        let errorMsg = 'Login gagal: ';
+        if (error.message.includes('Invalid login credentials')) {
+            errorMsg += 'Email atau password salah!';
+        } else if (error.message.includes('Email not confirmed')) {
+            errorMsg += 'Email belum dikonfirmasi. Cek inbox email Anda atau hubungi admin.';
+        } else {
+            errorMsg += error.message;
+        }
+        
+        alert(errorMsg);
         return;
     }
     
+    console.log('✅ Auth successful, checking user profile...');
+    
     // Get user profile
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
         .from('users')
         .select('*')
         .eq('id', data.user.id)
         .single();
     
+    if (profileError) {
+        console.error('❌ Profile error:', profileError);
+        alert('Gagal mengambil data profil: ' + profileError.message);
+        await supabase.auth.signOut();
+        return;
+    }
+    
+    if (!profile) {
+        console.error('❌ Profile not found');
+        alert('Profil user tidak ditemukan. Silakan hubungi admin.');
+        await supabase.auth.signOut();
+        return;
+    }
+    
+    console.log('✅ Profile loaded:', profile);
+    
     if (profile.role !== loginType) {
-        alert('Tipe login tidak sesuai');
+        console.warn('⚠️ Role mismatch:', { expected: loginType, actual: profile.role });
+        alert('Tipe login tidak sesuai. Anda login sebagai ' + profile.role);
         await supabase.auth.signOut();
         return;
     }
@@ -714,7 +834,8 @@ async function handleLogin(e) {
     document.getElementById('loginForm').reset();
     updateUIForLoggedInUser();
     
-    alert('Login berhasil!');
+    console.log('✅ Login successful!');
+    alert('Login berhasil! Selamat datang, ' + profile.name);
 }
 
 // Handle register
@@ -726,16 +847,27 @@ async function handleRegister(e) {
     const phone = document.getElementById('registerPhone').value;
     const password = document.getElementById('registerPassword').value;
     
+    console.log('📝 Attempting registration...', { name, email, phone });
+    
     // Sign up user
     const { data: authData, error: authError } = await supabase.auth.signUp({
         email: email,
-        password: password
+        password: password,
+        options: {
+            data: {
+                name: name,
+                phone: phone
+            }
+        }
     });
     
     if (authError) {
+        console.error('❌ Registration auth error:', authError);
         alert('Registrasi gagal: ' + authError.message);
         return;
     }
+    
+    console.log('✅ Auth registration successful:', authData);
     
     // Create user profile
     const { error: profileError } = await supabase
@@ -749,11 +881,20 @@ async function handleRegister(e) {
         }]);
     
     if (profileError) {
+        console.error('❌ Profile creation error:', profileError);
         alert('Gagal membuat profil: ' + profileError.message);
         return;
     }
     
-    alert('Registrasi berhasil! Silakan login.');
+    console.log('✅ Profile created successfully');
+    
+    // Check if email confirmation is required
+    if (authData.user && !authData.user.confirmed_at && authData.user.confirmation_sent_at) {
+        alert('Registrasi berhasil! Cek email Anda untuk konfirmasi akun.\n\nNOTE: Jika tidak ada email, silakan langsung login (konfirmasi email mungkin tidak diperlukan).');
+    } else {
+        alert('Registrasi berhasil! Silakan login.');
+    }
+    
     document.getElementById('registerModal').style.display = 'none';
     document.getElementById('registerForm').reset();
     document.getElementById('loginModal').style.display = 'block';
@@ -930,7 +1071,7 @@ async function handleCarForm(e) {
         return;
     }
     
-    alert('Data mobil berhasil disimpan!');
+    alert('Mobil berhasil disimpan!');
     document.getElementById('carFormModal').style.display = 'none';
     document.getElementById('carForm').reset();
     loadAdminCars();
@@ -970,7 +1111,7 @@ async function handleDriverForm(e) {
         return;
     }
     
-    alert('Data supir berhasil disimpan!');
+    alert('Supir berhasil disimpan!');
     document.getElementById('driverFormModal').style.display = 'none';
     document.getElementById('driverForm').reset();
     loadAdminDrivers();

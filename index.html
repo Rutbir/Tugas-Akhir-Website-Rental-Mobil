@@ -132,7 +132,9 @@
                         <option value="">Pilih Supir</option>
                     </select>
                 </div>
+                <label for="bookingStartDate">Tanggal Mulai:</label>
                 <input type="date" id="bookingStartDate" required>
+                <label for="bookingEndDate">Tanggal Selesai:</label>
                 <input type="date" id="bookingEndDate" required>
                 <textarea id="bookingNotes" placeholder="Catatan tambahan"></textarea>
                 <div id="bookingTotal"></div>
@@ -226,7 +228,11 @@
             </form>
         </div>
     </div>
+
+    <!-- Supabase Library - WAJIB ada ini! -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Your Script -->
     <script src="script.js"></script>
 </body>
 </html>
